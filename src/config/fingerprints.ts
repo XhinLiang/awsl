@@ -24,6 +24,7 @@ import type {
   ClaudeProviderConfig,
   CodexProviderConfig,
   ModelTarget,
+  PiProviderConfig,
   ProviderConfig,
   ResolvedAwslConfig,
   TierName,
@@ -172,6 +173,7 @@ function modelTargets(
 function providerConfig(value: unknown, id: "codex"): CodexProviderConfig;
 function providerConfig(value: unknown, id: "claude"): ClaudeProviderConfig;
 function providerConfig(value: unknown, id: "agy"): AgyProviderConfig;
+function providerConfig(value: unknown, id: "pi"): PiProviderConfig;
 function providerConfig(value: unknown, id: ProviderId): ProviderConfig {
   const label = `${id} resolved provider config`;
   const input = record(value, label);
@@ -289,6 +291,22 @@ function isDefaultAgyConfig(agy: AgyProviderConfig): boolean {
   );
 }
 
+function isDefaultPiConfig(pi: PiProviderConfig): boolean {
+  const def = DEFAULT_CONFIG.providers.pi;
+  return (
+    pi.executable === def.executable &&
+    pi.args.length === 0 &&
+    pi.defaultModel === undefined &&
+    pi.nativeModels.length === 0 &&
+    Object.keys(pi.models).length === 0 &&
+    TIERS.every(
+      (tier) =>
+        pi.tiers[tier].model === def.tiers[tier].model &&
+        pi.tiers[tier].effort === def.tiers[tier].effort,
+    )
+  );
+}
+
 function resolvedConfig(value: unknown): ResolvedAwslConfig {
   const input = record(
     snapshot(value, "resolved awsl config"),
@@ -298,14 +316,22 @@ function resolvedConfig(value: unknown): ResolvedAwslConfig {
   if (
     input.provider !== "codex" &&
     input.provider !== "claude" &&
-    input.provider !== "agy"
+    input.provider !== "agy" &&
+    input.provider !== "pi"
   )
     configError("resolved awsl provider is invalid");
   if (typeof input.rawProviderEvents !== "boolean")
     configError("resolved awsl rawProviderEvents is invalid");
   const providers = record(input.providers, "resolved awsl providers");
-  exactKeys(providers, ["codex", "claude"], ["agy"], "resolved awsl providers");
+  exactKeys(
+    providers,
+    ["codex", "claude"],
+    ["agy", "pi"],
+    "resolved awsl providers",
+  );
   if (input.provider === "agy" && !Object.hasOwn(providers, "agy"))
+    configError("resolved awsl providers has invalid keys");
+  if (input.provider === "pi" && !Object.hasOwn(providers, "pi"))
     configError("resolved awsl providers has invalid keys");
   const registry = record(input.registry, "resolved awsl registry");
   exactKeys(registry, ["pluginDirs"], [], "resolved awsl registry");
@@ -319,6 +345,9 @@ function resolvedConfig(value: unknown): ResolvedAwslConfig {
       agy: Object.hasOwn(providers, "agy")
         ? providerConfig(providers.agy, "agy")
         : providerConfig(DEFAULT_CONFIG.providers.agy, "agy"),
+      pi: Object.hasOwn(providers, "pi")
+        ? providerConfig(providers.pi, "pi")
+        : providerConfig(DEFAULT_CONFIG.providers.pi, "pi"),
     }),
     registry: Object.freeze({
       pluginDirs: stringArray(
@@ -386,15 +415,29 @@ export function awslBehaviorFingerprint(
   const builtinHash = `sha256:${createHash("sha256")
     .update(WORKFLOW_SUBAGENT_SOURCE, "utf8")
     .digest("hex")}`;
-  // Preserve exact V1 encoding for untouched Codex/Claude runs so upgrading
-  // awsl does not strand existing durable 0.3.x runs.
-  const configForHash =
-    config.provider !== "agy" && isDefaultAgyConfig(config.providers.agy)
+  // Preserve exact V1 encoding for untouched Codex/Claude/agy runs so upgrading
+  // awsl does not strand existing durable 0.3.x / 0.4.x runs.
+  const omitPi =
+    config.provider !== "pi" && isDefaultPiConfig(config.providers.pi);
+  const omitAgy =
+    omitPi &&
+    config.provider !== "agy" &&
+    isDefaultAgyConfig(config.providers.agy);
+  const configForHash = omitAgy
+    ? {
+        ...config,
+        providers: {
+          codex: config.providers.codex,
+          claude: config.providers.claude,
+        },
+      }
+    : omitPi
       ? {
           ...config,
           providers: {
             codex: config.providers.codex,
             claude: config.providers.claude,
+            agy: config.providers.agy,
           },
         }
       : config;
@@ -430,6 +473,9 @@ export function modelMapFingerprint(
       claude: cloneTiers(DEFAULT_CONFIG.providers.claude.tiers),
       ...(config.provider === "agy"
         ? { agy: cloneTiers(DEFAULT_CONFIG.providers.agy.tiers) }
+        : {}),
+      ...(config.provider === "pi"
+        ? { pi: cloneTiers(DEFAULT_CONFIG.providers.pi.tiers) }
         : {}),
     },
   });

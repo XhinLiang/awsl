@@ -199,7 +199,12 @@ export function negotiateAgent(
   provider: ProviderId,
   capabilities: ProviderCapabilities,
 ): ResolvedAgentSelection {
-  if (provider !== "codex" && provider !== "claude" && provider !== "agy")
+  if (
+    provider !== "codex" &&
+    provider !== "claude" &&
+    provider !== "agy" &&
+    provider !== "pi"
+  )
     throw new AwslError(
       "COMPATIBILITY_ERROR",
       "agent provider is unsupported",
@@ -261,7 +266,8 @@ export function negotiateAgent(
       >;
     }
   } else {
-    const providerLabel = provider === "claude" ? "Claude" : "agy";
+    const providerLabel =
+      provider === "claude" ? "Claude" : provider === "agy" ? "agy" : "pi";
     if (Object.hasOwn(raw, "sandboxMode"))
       return fail(
         provider,

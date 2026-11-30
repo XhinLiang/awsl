@@ -37,10 +37,15 @@ export interface AgyProviderConfig extends BaseProviderConfig {
   profile?: never;
   permissionMode?: AgyPermissionMode;
 }
+export interface PiProviderConfig extends BaseProviderConfig {
+  id: "pi";
+  profile?: never;
+}
 export type ProviderConfig =
   | CodexProviderConfig
   | ClaudeProviderConfig
-  | AgyProviderConfig;
+  | AgyProviderConfig
+  | PiProviderConfig;
 export interface ResolvedAwslConfig {
   provider: ProviderId;
   stateDir: string;
@@ -49,6 +54,7 @@ export interface ResolvedAwslConfig {
     readonly codex: CodexProviderConfig;
     readonly claude: ClaudeProviderConfig;
     readonly agy: AgyProviderConfig;
+    readonly pi: PiProviderConfig;
   };
   registry: { pluginDirs: readonly string[] };
 }

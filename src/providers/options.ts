@@ -84,7 +84,9 @@ export function snapshotProviderIdentity(
         ? "CodexAdapter"
         : provider === "claude"
           ? "ClaudeAdapter"
-          : "AgyAdapter";
+          : provider === "agy"
+            ? "AgyAdapter"
+            : "PiAdapter";
     throw new TypeError(`${adapter} requires a ${provider} provider identity`);
   }
   const version = validateNormalizedProviderVersion(provider, snapshot.version);

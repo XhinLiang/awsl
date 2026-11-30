@@ -45,3 +45,8 @@ export {
   AgyAdapter,
   buildAgyArgv,
 } from "./agy.js";
+export {
+  PI_CAPABILITIES,
+  PiAdapter,
+  buildPiArgv,
+} from "./pi.js";

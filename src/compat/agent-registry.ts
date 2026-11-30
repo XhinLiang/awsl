@@ -65,6 +65,7 @@ export interface CreateRegistryOptions {
   claudeConfigDir?: string;
   codexConfigDir?: string;
   agyConfigDir?: string;
+  piConfigDir?: string;
   homeDir?: string;
 }
 
@@ -76,6 +77,7 @@ interface SnapshottedOptions {
   claudeConfigDir?: string;
   codexConfigDir?: string;
   agyConfigDir?: string;
+  piConfigDir?: string;
   homeDir?: string;
 }
 
@@ -87,6 +89,7 @@ const optionKeys = new Set([
   "claudeConfigDir",
   "codexConfigDir",
   "agyConfigDir",
+  "piConfigDir",
   "homeDir",
 ]);
 const pluginName = /^[a-z0-9][a-z0-9._-]{0,127}$/;
@@ -166,13 +169,17 @@ function snapshotOptions(value: unknown): SnapshottedOptions {
     if (
       fields.provider !== "codex" &&
       fields.provider !== "claude" &&
-      fields.provider !== "agy"
+      fields.provider !== "agy" &&
+      fields.provider !== "pi"
     )
-      return registryError("registry provider must be codex, claude, or agy");
+      return registryError(
+        "registry provider must be codex, claude, agy, or pi",
+      );
     for (const key of [
       "claudeConfigDir",
       "codexConfigDir",
       "agyConfigDir",
+      "piConfigDir",
       "homeDir",
     ] as const)
       if (fields[key] !== undefined && typeof fields[key] !== "string")
@@ -197,6 +204,9 @@ function snapshotOptions(value: unknown): SnapshottedOptions {
       ...(fields.agyConfigDir === undefined
         ? {}
         : { agyConfigDir: fields.agyConfigDir }),
+      ...(fields.piConfigDir === undefined
+        ? {}
+        : { piConfigDir: fields.piConfigDir }),
       ...(fields.homeDir === undefined ? {} : { homeDir: fields.homeDir }),
     } as SnapshottedOptions;
   } catch (error) {
@@ -431,6 +441,7 @@ export async function createRegistry(
   const ambientClaudeConfigDir = process.env.CLAUDE_CONFIG_DIR;
   const ambientCodexConfigDir = process.env.CODEX_HOME;
   const ambientAgyConfigDir = process.env.AGY_CONFIG_DIR;
+  const ambientPiConfigDir = process.env.PI_CODING_AGENT_DIR;
   const home = captured.homeDir ?? homedir();
   const claudeReference =
     captured.claudeConfigDir || ambientClaudeConfigDir || join(home, ".claude");
@@ -440,12 +451,16 @@ export async function createRegistry(
     captured.agyConfigDir ||
     ambientAgyConfigDir ||
     join(home, ".gemini", "antigravity-cli");
+  const piReference =
+    captured.piConfigDir || ambientPiConfigDir || join(home, ".pi", "agent");
   const userAgentReference =
     captured.provider === "claude"
       ? claudeReference
       : captured.provider === "agy"
         ? agyReference
-        : codexReference;
+        : captured.provider === "pi"
+          ? piReference
+          : codexReference;
   const cwd = await canonicalCwd(captured.cwd);
   const projectRoot = await resolveProjectRoot(cwd);
   const projectWorkflowRoot = await canonicalDirectory(

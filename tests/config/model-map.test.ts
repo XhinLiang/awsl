@@ -17,6 +17,16 @@ describe("resolveModel", () => {
     ["agy", "sonnet", "gemini-4-carbon", "medium", "tier:balanced"],
     ["agy", "opus", "gemini-4-carbon", "high", "tier:strong"],
     ["agy", "gemini-4-neon-high", "gemini-4-neon-high", undefined, "native"],
+    ["pi", "haiku", "claude-haiku-4-5", "low", "tier:fast"],
+    ["pi", "sonnet", "claude-sonnet-5-5", "medium", "tier:balanced"],
+    ["pi", "opus", "claude-opus-5-5", "high", "tier:strong"],
+    [
+      "pi",
+      "ais/claude-sonnet-5-5",
+      "ais/claude-sonnet-5-5",
+      undefined,
+      "native",
+    ],
   ] as const)(
     "freezes defaults for %s/%s",
     (provider, requested, model, effort, modelSource) => {
@@ -295,6 +305,7 @@ describe("resolveModel", () => {
     ["codex", { agentModel: "claude-private" }],
     ["claude", { agentModel: "gpt-private" }],
     ["agy", { agentModel: "gpt-5.6-sol" }],
+    ["pi", { agentModel: "gpt-5.6-sol" }],
     [
       "codex",
       { callOptionsModel: "claude-private", agentModel: "gpt-5.6-sol" },

@@ -632,11 +632,15 @@ describe("provider identity resolution", () => {
       expect(validateNormalizedProviderVersion("codex", version)).toBe(version);
     expect(validateNormalizedProviderVersion("claude", "9.9.9")).toBe("9.9.9");
     expect(validateNormalizedProviderVersion("agy", "9.9.9")).toBe("9.9.9");
+    expect(validateNormalizedProviderVersion("pi", "9.9.9")).toBe("9.9.9");
     expect(providerVersionSupport("codex", "0.146.0")).toBe("verified");
     expect(providerVersionSupport("claude", "2.1.218")).toBe("verified");
     expect(providerVersionSupport("claude", "2.1.221")).toBe("unverified");
     expect(providerVersionSupport("agy", "1.5.16")).toBe("verified");
     expect(providerVersionSupport("agy", "1.6.0")).toBe("unverified");
+    expect(providerVersionSupport("pi", "1.3.0")).toBe("verified");
+    expect(providerVersionSupport("pi", "1.7.0")).toBe("verified");
+    expect(providerVersionSupport("pi", "1.8.0")).toBe("unverified");
 
     const agyBin = await executable(cwd, "agy");
     for (const banner of [
@@ -653,6 +657,23 @@ describe("provider identity resolution", () => {
           probe: probe(banner),
         }),
       ).resolves.toMatchObject({ id: "agy", version: "1.5.16" });
+    }
+
+    const piBin = await executable(cwd, "pi");
+    for (const banner of [
+      "1.3.0\n",
+      "pi 1.3.0\n",
+      "1.3.0 (Pi Coding Agent)\n",
+    ]) {
+      await expect(
+        resolveProviderIdentity({
+          provider: "pi",
+          executable: piBin,
+          cwd,
+          env: {},
+          probe: probe(banner),
+        }),
+      ).resolves.toMatchObject({ id: "pi", version: "1.3.0" });
     }
   });
 

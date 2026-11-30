@@ -27,12 +27,17 @@ const AGY_VERSION_BANNER = new RegExp(
   `^(?:agy )?(${SEMVER_CORE})(?: \\(Antigravity(?: CLI)?\\))?$`,
   "u",
 );
+const PI_VERSION_BANNER = new RegExp(
+  `^(?:pi )?(${SEMVER_CORE})(?: \\(Pi(?: Coding Agent)?\\))?$`,
+  "u",
+);
 const VERIFIED_PROVIDER_VERSIONS: Readonly<
   Record<ProviderId, ReadonlySet<string>>
 > = Object.freeze({
   codex: new Set(["0.145.0", "0.146.0"]),
   claude: new Set(["2.1.218"]),
   agy: new Set(["1.5.16"]),
+  pi: new Set(["1.3.0", "1.7.0"]),
 });
 
 export type ProviderVersionSupport = "verified" | "unverified";
@@ -318,7 +323,10 @@ export function validateNormalizedProviderVersion(
   value: unknown,
 ): string {
   if (
-    (provider === "codex" || provider === "claude" || provider === "agy") &&
+    (provider === "codex" ||
+      provider === "claude" ||
+      provider === "agy" ||
+      provider === "pi") &&
     typeof value === "string" &&
     NORMALIZED_PROVIDER_VERSION.test(value)
   )
@@ -347,7 +355,9 @@ export function normalizeProviderVersionBanner(
         ? CLAUDE_VERSION_BANNER.exec(value)
         : provider === "agy"
           ? AGY_VERSION_BANNER.exec(value)
-          : null;
+          : provider === "pi"
+            ? PI_VERSION_BANNER.exec(value)
+            : null;
   if (match?.[1] !== undefined)
     return validateNormalizedProviderVersion(provider, match[1]);
   return compatibilityError(provider, "provider version is incompatible");
@@ -358,7 +368,12 @@ export async function resolveProviderIdentity(
 ): Promise<ProviderIdentity> {
   const captured = snapshotOptions(options);
   const provider = captured.provider;
-  if (provider !== "codex" && provider !== "claude" && provider !== "agy")
+  if (
+    provider !== "codex" &&
+    provider !== "claude" &&
+    provider !== "agy" &&
+    provider !== "pi"
+  )
     configError("provider identity provider is invalid");
   const executable = captured.executable;
   const kind = executableKind(executable);

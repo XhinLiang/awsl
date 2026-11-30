@@ -90,6 +90,12 @@ const AGY_ENVIRONMENT = Object.freeze([
   "GOOGLE_CLOUD_LOCATION",
 ] as const);
 
+const PI_ENVIRONMENT = Object.freeze([
+  "PI_OFFLINE",
+  "ANTHROPIC_BASE_URL",
+  "OPENAI_BASE_URL",
+] as const);
+
 const CODEX_FIELDS = Object.freeze([
   "model",
   "model_provider",
@@ -305,7 +311,11 @@ async function canonicalDirectory(
 
 function locatorRoot(
   environment: Record<string, unknown>,
-  name: "CODEX_HOME" | "CLAUDE_CONFIG_DIR" | "AGY_CONFIG_DIR",
+  name:
+    | "CODEX_HOME"
+    | "CLAUDE_CONFIG_DIR"
+    | "AGY_CONFIG_DIR"
+    | "PI_CODING_AGENT_DIR",
   fallback: string,
   cwd: string,
 ): string {
@@ -329,7 +339,9 @@ function projectedEnvironment(
       ? CODEX_ENVIRONMENT
       : provider === "claude"
         ? CLAUDE_ENVIRONMENT
-        : AGY_ENVIRONMENT;
+        : provider === "agy"
+          ? AGY_ENVIRONMENT
+          : PI_ENVIRONMENT;
   return names.map((name) => {
     const value = environmentValue(environment, name);
     if (value === undefined) return [name, "missing", null] as const;
@@ -543,6 +555,56 @@ async function agyLayer(
   ];
 }
 
+function piProjection(value: unknown): readonly FieldMarker[] {
+  const input = projectionRecord(value);
+  return [
+    possiblyEmptyStringMarker(input, "defaultProvider"),
+    possiblyEmptyStringMarker(input, "defaultModel"),
+    possiblyEmptyStringMarker(input, "defaultThinkingLevel"),
+  ];
+}
+
+async function piLayer(
+  tag: string,
+  requestedPath: string,
+  cwd: string,
+): Promise<LayerProjection> {
+  let snapshot: Awaited<ReturnType<typeof readRegularUtf8Text>>;
+  try {
+    snapshot = await readRegularUtf8Text(requestedPath, cwd);
+  } catch (error) {
+    if (isMissingSourceError(error))
+      return ["layer", tag, requestedPath, "missing", null, null];
+    configError(
+      `cannot read pi native settings at ${JSON.stringify(requestedPath)}`,
+    );
+  }
+  let parsed: unknown;
+  try {
+    parsed = parseUniqueJson(snapshot.source);
+  } catch {
+    configError(
+      `invalid pi native settings syntax at ${JSON.stringify(requestedPath)}`,
+    );
+  }
+  let projection: readonly FieldMarker[];
+  try {
+    projection = piProjection(parsed);
+  } catch {
+    configError(
+      `invalid pi native settings schema at ${JSON.stringify(requestedPath)}`,
+    );
+  }
+  return [
+    "layer",
+    tag,
+    requestedPath,
+    "present",
+    snapshot.realpath,
+    projection,
+  ];
+}
+
 function digest(preimage: unknown): Sha256Digest {
   try {
     return `sha256:${createHash("sha256")
@@ -558,7 +620,12 @@ export async function nativeRoutingFingerprint(
 ): Promise<Sha256Digest> {
   const input = captureInput(value);
   const provider = input.provider;
-  if (provider !== "codex" && provider !== "claude" && provider !== "agy")
+  if (
+    provider !== "codex" &&
+    provider !== "claude" &&
+    provider !== "agy" &&
+    provider !== "pi"
+  )
     configError("native routing provider is invalid");
   const providerVersion = validateNormalizedProviderVersion(
     provider,
@@ -637,6 +704,35 @@ export async function nativeRoutingFingerprint(
       await agyLayer(
         `${namespace}/settings:user/v1`,
         lexicalPath(join(agyHome, "settings.json"), cwd),
+        cwd,
+      ),
+    ];
+    return digest([
+      "awsl-native-routing:v1",
+      ["provider", provider, providerVersion],
+      ...layers,
+      ["environment", `${namespace}/env/v1`, environmentProjection],
+      ["safe-args", `${namespace}/args/v1`, safeArgs],
+    ]);
+  }
+
+  if (provider === "pi") {
+    const namespace = `pi-cli@${providerVersion}`;
+    const piHome = locatorRoot(
+      environment,
+      "PI_CODING_AGENT_DIR",
+      join(homeDir, ".pi", "agent"),
+      cwd,
+    );
+    const layers: LayerProjection[] = [
+      await piLayer(
+        `${namespace}/settings:user/v1`,
+        lexicalPath(join(piHome, "settings.json"), cwd),
+        cwd,
+      ),
+      await piLayer(
+        `${namespace}/settings:project/v1`,
+        lexicalPath(join(projectRoot, ".pi", "settings.json"), cwd),
         cwd,
       ),
     ];

@@ -143,6 +143,7 @@ function resolvedConfig(
         },
       },
       agy: DEFAULT_CONFIG.providers.agy,
+      pi: DEFAULT_CONFIG.providers.pi,
     },
     registry: { pluginDirs: [] },
   };

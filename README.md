@@ -73,6 +73,11 @@ awsl run review.js \
   --provider claude \
   --args '{"scope":"the authentication module"}' \
   --budget 20000
+
+awsl run review.js \
+  --provider pi \
+  --args '{"scope":"the authentication module"}' \
+  --budget 20000
 ```
 
 One provider is pinned for the complete workflow tree. awsl never silently

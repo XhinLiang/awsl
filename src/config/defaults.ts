@@ -88,6 +88,21 @@ export const DEFAULT_CONFIG: ResolvedAwslConfig = Object.freeze({
         strong: Object.freeze({ model: "gemini-4-carbon", effort: "high" }),
       }),
     }),
+    pi: Object.freeze({
+      id: "pi",
+      executable: "pi",
+      args: Object.freeze([]),
+      nativeModels: Object.freeze([]),
+      models: Object.freeze({}),
+      tiers: Object.freeze({
+        fast: Object.freeze({ model: "claude-haiku-4-5", effort: "low" }),
+        balanced: Object.freeze({
+          model: "claude-sonnet-5-5",
+          effort: "medium",
+        }),
+        strong: Object.freeze({ model: "claude-opus-5-5", effort: "high" }),
+      }),
+    }),
   }),
   registry: Object.freeze({ pluginDirs: Object.freeze([]) }),
 });

@@ -45,6 +45,13 @@ export function isNativeModel(
       model.startsWith("gpt-oss-")
     );
   }
+  if (provider === "pi") {
+    return (
+      /^[a-z0-9][a-z0-9._-]*\/[a-zA-Z0-9][a-zA-Z0-9._:-]*$/.test(model) ||
+      model.startsWith("claude-") ||
+      model.startsWith("gemini-")
+    );
+  }
   return (
     model === "gpt-5.6-terra" ||
     model === "gpt-5.6-sol" ||
@@ -128,7 +135,12 @@ export function validateProviderArgs(
   provider: ProviderId,
   args: readonly string[],
 ): readonly string[] {
-  if (provider !== "codex" && provider !== "claude" && provider !== "agy")
+  if (
+    provider !== "codex" &&
+    provider !== "claude" &&
+    provider !== "agy" &&
+    provider !== "pi"
+  )
     fail("unknown provider argument grammar");
   let copy: string[];
   try {
@@ -164,7 +176,18 @@ export function validateProviderArgs(
             "--exclude-dynamic-system-prompt-sections",
             "--safe-mode",
           ])
-        : new Set(["--disable-slash-commands", "--sandbox"]);
+        : provider === "agy"
+          ? new Set(["--disable-slash-commands", "--sandbox"])
+          : new Set([
+              "--offline",
+              "--no-mcp",
+              "--no-extensions",
+              "--no-skills",
+              "--no-prompt-templates",
+              "--no-context-files",
+              "--approve",
+              "--no-approve",
+            ]);
   const seen = new Set<string>();
   for (const arg of copy) {
     const setting =

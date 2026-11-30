@@ -270,6 +270,7 @@ function config(stateDir: string): ResolvedAwslConfig {
         models: {},
       },
       agy: DEFAULT_CONFIG.providers.agy,
+      pi: DEFAULT_CONFIG.providers.pi,
     },
     registry: { pluginDirs: [] },
   };

@@ -9,6 +9,7 @@ import type {
 import { AGY_CAPABILITIES } from "../../src/providers/agy.js";
 import { CLAUDE_CAPABILITIES } from "../../src/providers/claude.js";
 import { CODEX_CAPABILITIES } from "../../src/providers/codex.js";
+import { PI_CAPABILITIES } from "../../src/providers/pi.js";
 
 const source = Object.freeze({
   tier: "project" as const,
@@ -171,7 +172,19 @@ describe("agent policy negotiation", () => {
           provider: "agy",
         }),
       );
+      expect(() =>
+        negotiateAgent(raw(unsupported), "pi", PI_CAPABILITIES),
+      ).toThrowError(
+        expect.objectContaining({
+          code: "COMPATIBILITY_ERROR",
+          provider: "pi",
+        }),
+      );
     }
+    expect(negotiateAgent(raw(), "pi", PI_CAPABILITIES).policy).toEqual({
+      instructions: "Review the requested change.",
+      name: "reviewer",
+    });
   });
 
   test.each(["unrestricted", "dangerously-skip-permissions"])(

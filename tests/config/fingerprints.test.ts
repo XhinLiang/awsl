@@ -56,6 +56,18 @@ function config(): ResolvedAwslConfig {
           strong: { ...DEFAULT_CONFIG.providers.agy.tiers.strong },
         },
       },
+      pi: {
+        id: "pi",
+        executable: DEFAULT_CONFIG.providers.pi.executable,
+        args: [...DEFAULT_CONFIG.providers.pi.args],
+        nativeModels: [...DEFAULT_CONFIG.providers.pi.nativeModels],
+        models: {},
+        tiers: {
+          fast: { ...DEFAULT_CONFIG.providers.pi.tiers.fast },
+          balanced: { ...DEFAULT_CONFIG.providers.pi.tiers.balanced },
+          strong: { ...DEFAULT_CONFIG.providers.pi.tiers.strong },
+        },
+      },
     },
     registry: {
       pluginDirs: ["./plugins/configured"],

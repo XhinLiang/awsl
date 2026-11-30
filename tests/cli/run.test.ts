@@ -29,12 +29,16 @@ const fakeClaude = fileURLToPath(
 const fakeAgy = fileURLToPath(
   new URL("../fixtures/bin/fake-agy.mjs", import.meta.url),
 );
+const fakePi = fileURLToPath(
+  new URL("../fixtures/bin/fake-pi.mjs", import.meta.url),
+);
 
 beforeAll(async () => {
   await Promise.all([
     chmod(fakeCodex, 0o755),
     chmod(fakeClaude, 0o755),
     chmod(fakeAgy, 0o755),
+    chmod(fakePi, 0o755),
   ]);
 });
 
@@ -635,5 +639,94 @@ describe("CLI workflow execution", () => {
         matchingResume.context,
       ),
     ).toBe(0);
+  });
+
+  test("runs and resumes with the pi provider and pins native settings", async () => {
+    const cwd = await realpath(await mkdtemp(join(tmpdir(), "awsl-pi-cli-")));
+    const piHome = join(cwd, "pi-agent");
+    await mkdir(piHome, { recursive: true });
+    await writeFile(
+      join(piHome, "settings.json"),
+      JSON.stringify({
+        defaultProvider: "ais",
+        defaultModel: "claude-sonnet-5-5",
+        defaultThinkingLevel: "medium",
+      }),
+      "utf8",
+    );
+    const capture = join(cwd, "pi-capture.jsonl");
+    const env = {
+      ...process.env,
+      AWSL_STATE_DIR: join(cwd, "state"),
+      AWSL_PI_COMMAND: fakePi,
+      AWSL_FAKE_PI_CAPTURE: capture,
+      PI_CODING_AGENT_DIR: piHome,
+    };
+
+    const doctor = cliContext(cwd, { ...env, AWSL_PROVIDER: "pi" });
+    expect(
+      await executeCli(["doctor", "--format", "json"], doctor.context),
+    ).toBe(0);
+    expect(JSON.parse(doctor.output().stdout)).toMatchObject({
+      status: "ok",
+      selectedProvider: "pi",
+      checks: {
+        pi: {
+          available: true,
+          version: "1.3.0",
+          support: "verified",
+        },
+      },
+    });
+
+    const cli = cliContext(cwd, env);
+    expect(
+      await executeCli(
+        [
+          "run",
+          join(workflows, "nested", "basic-agent.js"),
+          "--provider",
+          "pi",
+          "--args",
+          '{"prompt":"hello-pi"}',
+          "--format",
+          "json",
+        ],
+        cli.context,
+      ),
+    ).toBe(0);
+
+    const parsedRun = JSON.parse(cli.output().stdout);
+    expect(parsedRun.status).toBe("completed");
+    expect(parsedRun.result).toMatchObject({
+      answer: expect.stringContaining("hello-pi"),
+    });
+    const invocation = JSON.parse((await readFile(capture, "utf8")).trim());
+    expect(invocation.argv).toEqual(["--mode", "json", "--no-session"]);
+
+    const matchingResume = cliContext(cwd, env);
+    expect(
+      await executeCli(
+        ["resume", parsedRun.runId, "--format", "json"],
+        matchingResume.context,
+      ),
+    ).toBe(0);
+
+    await writeFile(
+      join(piHome, "settings.json"),
+      JSON.stringify({
+        defaultProvider: "ais",
+        defaultModel: "claude-opus-5-5",
+        defaultThinkingLevel: "high",
+      }),
+      "utf8",
+    );
+    const driftedResume = cliContext(cwd, env);
+    expect(
+      await executeCli(
+        ["resume", parsedRun.runId, "--format", "json"],
+        driftedResume.context,
+      ),
+    ).not.toBe(0);
   });
 });

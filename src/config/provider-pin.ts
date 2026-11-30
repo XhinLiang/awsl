@@ -583,7 +583,12 @@ function parsePinCommon(
   configured: readonly string[],
 ): ProviderPinCommon {
   const provider = input.provider;
-  if (provider !== "codex" && provider !== "claude" && provider !== "agy")
+  if (
+    provider !== "codex" &&
+    provider !== "claude" &&
+    provider !== "agy" &&
+    provider !== "pi"
+  )
     configError("provider pin provider is invalid");
   const parsedCompatibilityProfile = compatibilityProfile(
     input.compatibilityProfile,

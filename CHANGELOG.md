@@ -2,7 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## 0.5.0 - 2026-11-30
+
+### Added
+
+- Add native Pi Coding Agent (`pi`) provider compatibility (`--provider pi`,
+  `AWSL_PI_COMMAND`, `[providers.pi]`, and `awsl doctor` checks), including
+  `--mode json --no-session` event stream handling, bounded tool-use forensic
+  trails, cumulative token accounting (`cacheRead` / `cacheWrite` /
+  `reasoning`), structured JSON output validation with private file-backed spill
+  for oversized prompts, and native routing settings fingerprinting across `run`
+  and `resume`. Existing Codex, Claude, and `agy` durable fingerprints remain
+  unchanged when `providers.pi` uses built-in defaults.
 
 ## 0.4.0 - 2026-11-24
 

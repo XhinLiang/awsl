@@ -429,13 +429,14 @@ function validateLayer(
     "provider" in input &&
     input.provider !== "codex" &&
     input.provider !== "claude" &&
-    input.provider !== "agy"
+    input.provider !== "agy" &&
+    input.provider !== "pi"
   )
     failure(
       layer,
       source,
       "/provider",
-      "codex, claude, or agy",
+      "codex, claude, agy, or pi",
       input.provider,
     );
   if ("state_dir" in input)
@@ -457,8 +458,9 @@ function validateLayer(
       "codex",
       "claude",
       "agy",
+      "pi",
     ]);
-    for (const id of ["codex", "claude", "agy"] as const)
+    for (const id of ["codex", "claude", "agy", "pi"] as const)
       if (id in providers)
         validateProvider(
           layer,
@@ -555,6 +557,7 @@ function snapshotEnvironment(
     "AWSL_CODEX_COMMAND",
     "AWSL_CLAUDE_COMMAND",
     "AWSL_AGY_COMMAND",
+    "AWSL_PI_COMMAND",
   ]) {
     let descriptor: PropertyDescriptor | undefined;
     try {
@@ -598,6 +601,8 @@ function envLayer(env: Record<string, string | undefined>): ConfigInput {
     providers.claude = { executable: env.AWSL_CLAUDE_COMMAND };
   if (has("AWSL_AGY_COMMAND"))
     providers.agy = { executable: env.AWSL_AGY_COMMAND };
+  if (has("AWSL_PI_COMMAND"))
+    providers.pi = { executable: env.AWSL_PI_COMMAND };
   if (Object.keys(providers).length) out.providers = providers;
   return out;
 }
@@ -673,7 +678,7 @@ export async function loadConfig(
     state_dir: DEFAULT_CONFIG.stateDir,
     raw_provider_events: DEFAULT_CONFIG.rawProviderEvents,
     providers: Object.fromEntries(
-      (["codex", "claude", "agy"] as const).map((id) => {
+      (["codex", "claude", "agy", "pi"] as const).map((id) => {
         const item = DEFAULT_CONFIG.providers[id];
         return [
           id,
@@ -716,7 +721,8 @@ export async function loadConfig(
   if (
     !normal.providers?.codex ||
     !normal.providers?.claude ||
-    !normal.providers?.agy
+    !normal.providers?.agy ||
+    !normal.providers?.pi
   )
     failure(
       "defaults",
@@ -725,7 +731,7 @@ export async function loadConfig(
       "all providers",
       normal.providers,
     );
-  for (const id of ["codex", "claude", "agy"] as const) {
+  for (const id of ["codex", "claude", "agy", "pi"] as const) {
     const provider = normal.providers[id];
     if (provider.id !== id) (provider as { id: ProviderId }).id = id;
     provenance[`/providers/${id}/id`] = {

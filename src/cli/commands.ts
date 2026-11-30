@@ -43,6 +43,7 @@ import type {
 import { AgyAdapter } from "../providers/agy.js";
 import { ClaudeAdapter } from "../providers/claude.js";
 import { CodexAdapter } from "../providers/codex.js";
+import { PiAdapter } from "../providers/pi.js";
 import {
   type RunProviderProcessOptions,
   runProviderProcess,
@@ -227,7 +228,12 @@ function usage(message = "invalid command line"): never {
 
 function provider(value: string | undefined): ProviderId | undefined {
   if (value === undefined) return undefined;
-  if (value !== "codex" && value !== "claude" && value !== "agy")
+  if (
+    value !== "codex" &&
+    value !== "claude" &&
+    value !== "agy" &&
+    value !== "pi"
+  )
     throw new AwslError("CONFIG_ERROR", "provider is invalid", {
       recoverable: false,
     });
@@ -400,6 +406,13 @@ function adapter(
       processRunner,
     });
   }
+  if (config.provider === "pi") {
+    return new PiAdapter({
+      identity,
+      configuredArgs: selected.args,
+      processRunner,
+    });
+  }
   return new ClaudeAdapter({
     identity,
     configuredArgs: selected.args,
@@ -485,6 +498,9 @@ async function prepareRuntime(options: {
     agyConfigDir:
       options.context.env.AGY_CONFIG_DIR ||
       `${options.context.homeDir}/.gemini/antigravity-cli`,
+    piConfigDir:
+      options.context.env.PI_CODING_AGENT_DIR ||
+      `${options.context.homeDir}/.pi/agent`,
   });
   const selected = loaded.value.providers[loaded.value.provider];
   const identity = await resolveProviderIdentity({
@@ -1124,18 +1140,19 @@ async function doctorCommand(
       return { available: false };
     }
   };
-  const [git, codex, claude, agy] = await Promise.all([
+  const [git, codex, claude, agy, pi] = await Promise.all([
     gitCheck(),
     providerCheck("codex"),
     providerCheck("claude"),
     providerCheck("agy"),
+    providerCheck("pi"),
   ]);
   const nodeMajor = Number(process.versions.node.split(".")[0]);
   const node = {
     available: Number.isSafeInteger(nodeMajor) && nodeMajor >= 22,
     version: process.versions.node,
   };
-  const checks = { node, git, codex, claude, agy };
+  const checks = { node, git, codex, claude, agy, pi };
   const selectedProvider = loaded.value.provider;
   const selected = checks[selectedProvider];
   await writeValue(
@@ -1227,7 +1244,7 @@ Workflow files are trusted code. A run uses one provider and never falls back.`,
         "question for the demo panel",
         "What makes a coding-agent workflow worth making durable?",
       )
-      .option("--provider <provider>", "codex, claude, or agy")
+      .option("--provider <provider>", "codex, claude, agy, or pi")
       .option("--cwd <path>", "session working directory")
       .option("--budget <tokens>", "output token budget", "8000"),
   ).addHelpText(
@@ -1275,7 +1292,7 @@ Examples:
       .command("run")
       .description("run a workflow")
       .argument("<workflow>")
-      .option("--provider <provider>", "codex, claude, or agy")
+      .option("--provider <provider>", "codex, claude, agy, or pi")
       .option("--args <json>", "workflow arguments")
       .option("--args-file <path>", "workflow arguments file or -")
       .option(

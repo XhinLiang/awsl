@@ -69,6 +69,28 @@ describe("loadConfig", () => {
         cli: { providers: { codex: { permission_mode: "auto" } } },
       }),
     ).rejects.toMatchObject({ code: "CONFIG_ERROR" });
+
+    const piLoaded = await loadConfig({
+      cwd: process.cwd(),
+      env: { AWSL_PI_COMMAND: "/opt/bin/pi" },
+      userConfig: {},
+      projectConfig: {},
+      cli: {
+        provider: "pi",
+        providers: { pi: { args: ["--offline", "--no-mcp"] } },
+      },
+    });
+    expect(piLoaded.value.provider).toBe("pi");
+    expect(piLoaded.value.providers.pi.executable).toBe("/opt/bin/pi");
+    expect(piLoaded.value.providers.pi.args).toEqual(["--offline", "--no-mcp"]);
+    await expect(
+      loadConfig({
+        cwd: process.cwd(),
+        userConfig: {},
+        projectConfig: {},
+        cli: { providers: { pi: { permission_mode: "auto" } } },
+      }),
+    ).rejects.toMatchObject({ code: "CONFIG_ERROR" });
   });
 
   test("validates each layer, performs leaf merge, and tracks RFC6901 provenance", async () => {
